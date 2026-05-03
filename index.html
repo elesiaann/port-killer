@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>port-killer — Kill processes on any port</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --border: #30363d;
+      --accent: #f85149;
+      --accent2: #58a6ff;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --code-bg: #1f2937;
+      --green: #3fb950;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      line-height: 1.6;
+    }
+
+    a { color: var(--accent2); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* NAV */
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 2rem;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      background: var(--bg);
+      z-index: 10;
+    }
+
+    .nav-logo {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-weight: 700;
+      font-size: 1.1rem;
+    }
+
+    .nav-logo span.bullet {
+      width: 10px; height: 10px;
+      background: var(--accent);
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .nav-links { display: flex; gap: 1.5rem; font-size: 0.9rem; color: var(--muted); }
+    .nav-links a { color: var(--muted); }
+    .nav-links a:hover { color: var(--text); text-decoration: none; }
+
+    /* HERO */
+    .hero {
+      text-align: center;
+      padding: 6rem 2rem 4rem;
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: rgba(248,81,73,0.1);
+      border: 1px solid rgba(248,81,73,0.3);
+      color: var(--accent);
+      padding: 0.3rem 0.8rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-bottom: 1.5rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    h1 {
+      font-size: clamp(2.5rem, 6vw, 4rem);
+      font-weight: 800;
+      line-height: 1.1;
+      margin-bottom: 1rem;
+    }
+
+    h1 .highlight {
+      color: var(--accent);
+    }
+
+    .hero-sub {
+      font-size: 1.2rem;
+      color: var(--muted);
+      margin-bottom: 2.5rem;
+      max-width: 520px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 0.7rem 1.6rem;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .btn:hover { opacity: 0.85; text-decoration: none; }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    /* DEMO TERMINAL */
+    .terminal-wrap {
+      max-width: 700px;
+      margin: 4rem auto;
+      padding: 0 1.5rem;
+    }
+
+    .terminal {
+      background: #0d1117;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    }
+
+    .terminal-header {
+      background: var(--surface);
+      padding: 0.75rem 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .dot { width: 12px; height: 12px; border-radius: 50%; }
+    .dot-red   { background: #ff5f57; }
+    .dot-yellow{ background: #febc2e; }
+    .dot-green { background: #28c840; }
+
+    .terminal-title {
+      flex: 1;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .terminal-body {
+      padding: 1.5rem;
+      font-family: 'Fira Code', 'Courier New', monospace;
+      font-size: 0.9rem;
+    }
+
+    .line { margin-bottom: 0.4rem; white-space: pre-wrap; }
+    .prompt { color: var(--green); }
+    .cmd    { color: var(--text); }
+    .out    { color: var(--muted); }
+    .killed { color: var(--green); }
+    .error  { color: var(--accent); }
+
+    /* FEATURES */
+    .section {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 4rem 2rem;
+    }
+
+    .section-title {
+      font-size: 1.8rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+    }
+
+    .section-sub {
+      color: var(--muted);
+      margin-bottom: 3rem;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+    }
+
+    .card-icon {
+      font-size: 1.8rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .card h3 { font-size: 1rem; font-weight: 700; margin-bottom: 0.4rem; }
+    .card p  { font-size: 0.9rem; color: var(--muted); }
+
+    /* INSTALL */
+    .install-section {
+      max-width: 700px;
+      margin: 0 auto;
+      padding: 4rem 2rem;
+      text-align: center;
+    }
+
+    .code-block {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem 1.5rem;
+      font-family: 'Fira Code', 'Courier New', monospace;
+      font-size: 0.9rem;
+      text-align: left;
+      margin: 1rem 0;
+      position: relative;
+      overflow-x: auto;
+    }
+
+    .code-block .copy-btn {
+      position: absolute;
+      top: 0.5rem;
+      right: 0.75rem;
+      background: var(--border);
+      color: var(--muted);
+      border: none;
+      padding: 0.25rem 0.6rem;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .code-block .copy-btn:hover { background: #444; color: var(--text); }
+
+    /* USAGE TABLE */
+    .usage-section {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 2rem 2rem 4rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th {
+      background: var(--surface);
+      padding: 0.75rem 1rem;
+      text-align: left;
+      border-bottom: 2px solid var(--border);
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    td {
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td code {
+      background: var(--code-bg);
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+      font-family: 'Fira Code', 'Courier New', monospace;
+      font-size: 0.85rem;
+      color: var(--accent2);
+    }
+
+    /* PLATFORMS */
+    .platforms {
+      display: flex;
+      justify-content: center;
+      gap: 2rem;
+      flex-wrap: wrap;
+      margin-top: 2rem;
+    }
+
+    .platform {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .platform svg { width: 20px; height: 20px; fill: currentColor; }
+
+    /* FOOTER */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 2rem;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    footer a { color: var(--muted); }
+    footer a:hover { color: var(--text); }
+
+    /* DIVIDER */
+    .divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav>
+    <div class="nav-logo">
+      <span class="bullet"></span>
+      port-killer
+    </div>
+    <div class="nav-links">
+      <a href="#install">Install</a>
+      <a href="#usage">Usage</a>
+      <a href="#features">Features</a>
+      <a href="https://github.com/elesiaann/port-killer" target="_blank">GitHub</a>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="badge">&#9889; CLI Tool</div>
+    <h1>Kill the process on<br /><span class="highlight">any port</span>, instantly.</h1>
+    <p class="hero-sub">
+      A blazing-fast, cross-platform CLI that finds and terminates
+      whatever is blocking your port — no more <code>lsof</code> gymnastics.
+    </p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="#install">Get Started</a>
+      <a class="btn btn-secondary" href="https://github.com/elesiaann/port-killer" target="_blank">
+        View on GitHub
+      </a>
+    </div>
+  </section>
+
+  <!-- TERMINAL DEMO -->
+  <div class="terminal-wrap">
+    <div class="terminal">
+      <div class="terminal-header">
+        <span class="dot dot-red"></span>
+        <span class="dot dot-yellow"></span>
+        <span class="dot dot-green"></span>
+        <span class="terminal-title">bash</span>
+      </div>
+      <div class="terminal-body" id="terminal-output">
+        <div class="line"><span class="prompt">$</span> <span class="cmd" id="typed-cmd"></span><span id="cursor" style="color:#58a6ff">▋</span></div>
+      </div>
+    </div>
+  </div>
+
+  <hr class="divider" />
+
+  <!-- FEATURES -->
+  <section class="section" id="features">
+    <h2 class="section-title">Everything you need</h2>
+    <p class="section-sub">Simple, powerful, and works everywhere.</p>
+    <div class="features-grid">
+      <div class="card">
+        <div class="card-icon">&#9889;</div>
+        <h3>Instant Kill</h3>
+        <p>Find and terminate any process blocking a port in a single command.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">&#128187;</div>
+        <h3>Cross-Platform</h3>
+        <p>Works natively on Windows, macOS, and Linux without extra dependencies.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">&#128064;</div>
+        <h3>Safe by Default</h3>
+        <p>Confirms before killing. Use <code>--force</code> to skip when you're sure.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">&#128202;</div>
+        <h3>Process Info</h3>
+        <p>Shows process name and PID before acting — no more blind kills.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">&#128274;</div>
+        <h3>List-Only Mode</h3>
+        <p>Use <code>--list</code> to inspect what's on a port without killing it.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">&#128230;</div>
+        <h3>Zero Dependencies</h3>
+        <p>Pure Node.js. No npm installs, no bloat — just works out of the box.</p>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider" />
+
+  <!-- INSTALL -->
+  <section class="install-section" id="install">
+    <h2 class="section-title">Installation</h2>
+    <p class="section-sub" style="margin-bottom:2rem">Requires Node.js 14+</p>
+
+    <p style="color:var(--muted); margin-bottom:0.5rem; font-size:0.9rem">Install globally via npm</p>
+    <div class="code-block">
+      <button class="copy-btn" onclick="copyCode(this)">copy</button>
+      npm install -g port-killer
+    </div>
+
+    <p style="color:var(--muted); margin-top:1.5rem; margin-bottom:0.5rem; font-size:0.9rem">Or run without installing</p>
+    <div class="code-block">
+      <button class="copy-btn" onclick="copyCode(this)">copy</button>
+      npx port-killer 3000
+    </div>
+
+    <p style="color:var(--muted); margin-top:1.5rem; margin-bottom:0.5rem; font-size:0.9rem">Or clone and run locally</p>
+    <div class="code-block">
+      <button class="copy-btn" onclick="copyCode(this)">copy</button>
+      git clone https://github.com/elesiaann/port-killer
+cd port-killer
+node src/index.js 3000
+    </div>
+
+    <div class="platforms">
+      <div class="platform">
+        <svg viewBox="0 0 24 24"><path d="M0 0h11.377v11.372H0zm12.623 0H24v11.372H12.623zM0 12.623h11.377V24H0zm12.623 0H24V24H12.623z"/></svg>
+        Windows
+      </div>
+      <div class="platform">
+        <svg viewBox="0 0 24 24"><path d="M12 0C5.374 0 0 5.373 0 12c0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23A11.509 11.509 0 0112 5.803c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576C20.566 21.797 24 17.3 24 12c0-6.627-5.373-12-12-12z"/></svg>
+        macOS
+      </div>
+      <div class="platform">
+        <svg viewBox="0 0 24 24"><path d="M12.504 0c-.155 0-.315.008-.48.021-4.226.333-3.105 4.807-3.17 6.298-.076 1.092-.3 1.953-1.05 3.02-.885 1.051-2.127 2.75-2.716 4.521-.278.832-.41 1.684-.287 2.489.493 3.033 2.928 4.595 5.32 4.328-.2.223-.413.395-.613.562-.413.378-.925.728-1.003 1.165-.103.647.226 1.29.952 1.878.57.462 2.293 1.462 4.697.736 1.555-.474 3.14-1.832 3.36-3.533.065-.527.008-1.04-.17-1.56.025-.003.049-.005.073-.01l.016-.003c.028-.006.055-.01.083-.016l.042-.009 1.016.184.097-.532-1.068-.193a3.89 3.89 0 001.183-2.004c.244-.988.022-2.049-.534-2.958l-.02-.031c-.484-.781-1.13-1.399-1.77-2.01-.635-.609-1.265-1.238-1.63-2.096-.322-.775-.324-1.677-.324-2.572v-.008c0-.013.002-.026.002-.04.001-.065.003-.13.005-.196.01-.355.032-.714.07-1.072l.016-.157c.014-.127.028-.253.048-.378.083-.553.228-1.084.469-1.552C9.84 2.22 10.87 1.265 12.36.66c.27-.11.55-.19.84-.238a4.84 4.84 0 01.304-.022c.15-.007.303-.009.459-.004 2.2.06 4.073 1.333 4.956 3.097.427.862.604 1.84.528 2.781-.111 1.392-.793 2.607-1.793 3.457-.302.26-.625.48-.957.673 1.116-.102 2.17-.52 2.981-1.268.869-.8 1.428-1.953 1.564-3.195.135-1.24-.117-2.538-.731-3.596-1.073-1.831-3.09-3.05-5.41-3.118-.122-.003-.245-.003-.369 0-.03.001-.06.002-.09.003zm-.84 3.714v.007c-.002.037-.003.074-.003.111v.007c0 .884.001 1.813.343 2.622.4.96 1.104 1.65 1.75 2.271.625.6 1.19 1.14 1.575 1.776.471.76.638 1.598.435 2.42-.154.624-.499 1.19-.978 1.626a3.44 3.44 0 01-.493.363c.225-.27.407-.58.53-.921.255-.71.19-1.49-.181-2.129-.36-.621-.943-1.134-1.517-1.64-.579-.51-1.148-1.02-1.463-1.685-.293-.628-.307-1.34-.307-2.02 0-.08.001-.16.003-.24l.001-.04c.003-.155.01-.31.022-.462.025-.316.073-.628.155-.928.067-.245.156-.48.278-.7l.049-.088zm1.56 7.765c.293-.053.596.007.88.137.578.264.924.764.924 1.235 0 .347-.16.656-.437.854-.262.186-.604.264-.938.19-.308-.07-.58-.245-.754-.484-.165-.23-.24-.516-.2-.79.058-.41.31-.73.621-.895a1.07 1.07 0 01.44-.128c-.182.125-.32.31-.36.535-.04.22.03.453.18.615.145.158.354.24.562.224.197-.016.386-.112.51-.268.128-.163.174-.37.135-.565-.042-.215-.172-.408-.36-.527l.12-.063c.06-.027.12-.05.177-.07zm-5.085 6.745c.035 0 .07.001.104.004.49.038.91.317 1.06.722.1.27.05.565-.13.808a1.2 1.2 0 01-.68.435c-.288.07-.6.027-.847-.12a.99.99 0 01-.47-.616c-.074-.29-.01-.597.17-.832.19-.25.485-.394.793-.401z"/></svg>
+        Linux
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider" />
+
+  <!-- USAGE -->
+  <section class="usage-section" id="usage">
+    <h2 class="section-title" style="margin-bottom:0.5rem">Usage</h2>
+    <p style="color:var(--muted); margin-bottom:2rem">All available commands and flags</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Command</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>port-killer &lt;port&gt;</code></td>
+          <td>Find process on port and prompt to kill it</td>
+        </tr>
+        <tr>
+          <td><code>port-killer &lt;port&gt; --force</code></td>
+          <td>Kill immediately, no confirmation asked</td>
+        </tr>
+        <tr>
+          <td><code>port-killer --list &lt;port&gt;</code></td>
+          <td>Show process info only, do not kill</td>
+        </tr>
+        <tr>
+          <td><code>port-killer --help</code></td>
+          <td>Display help and usage information</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <p>
+      Made by <a href="https://github.com/elesiaann" target="_blank">elesiaann</a> &nbsp;·&nbsp;
+      <a href="https://github.com/elesiaann/port-killer" target="_blank">GitHub</a> &nbsp;·&nbsp;
+      MIT License
+    </p>
+  </footer>
+
+  <script>
+    // Typewriter effect
+    const commands = [
+      { text: 'port-killer 3000', delay: 60 },
+    ];
+    const outputLines = [
+      { text: '', delay: 300 },
+      { text: 'Searching for process on port 3000...', cls: 'out', delay: 150 },
+      { text: '', delay: 100 },
+      { text: '  Process : node', cls: 'out', delay: 80 },
+      { text: '  PID     : 12456', cls: 'out', delay: 80 },
+      { text: '  Port    : 3000', cls: 'out', delay: 80 },
+      { text: '', delay: 100 },
+      { text: 'Kill process(es) with PID 12456? [y/N] y', cls: 'out', delay: 400 },
+      { text: 'Killed PID 12456 (node) on port 3000.', cls: 'killed', delay: 200 },
+    ];
+
+    const cmdEl = document.getElementById('typed-cmd');
+    const cursorEl = document.getElementById('cursor');
+    const termBody = document.getElementById('terminal-output');
+
+    function typeText(el, text, speed, cb) {
+      let i = 0;
+      function next() {
+        if (i < text.length) {
+          el.textContent += text[i++];
+          setTimeout(next, speed);
+        } else if (cb) setTimeout(cb, 300);
+      }
+      next();
+    }
+
+    function appendLine(html, cls) {
+      const d = document.createElement('div');
+      d.className = 'line ' + (cls || '');
+      d.innerHTML = html;
+      termBody.appendChild(d);
+    }
+
+    function showOutput(idx) {
+      if (idx >= outputLines.length) {
+        // Restart after pause
+        setTimeout(restart, 2500);
+        return;
+      }
+      const item = outputLines[idx];
+      const d = document.createElement('div');
+      d.className = 'line ' + (item.cls || '');
+      d.textContent = item.text;
+      termBody.appendChild(d);
+      setTimeout(() => showOutput(idx + 1), item.delay);
+    }
+
+    function restart() {
+      termBody.innerHTML = '';
+      const firstLine = document.createElement('div');
+      firstLine.className = 'line';
+      firstLine.innerHTML = '<span class="prompt">$</span> <span id="typed-cmd"></span><span id="cursor" style="color:#58a6ff">▋</span>';
+      termBody.appendChild(firstLine);
+      const newCmd = document.getElementById('typed-cmd');
+      const newCursor = document.getElementById('cursor');
+      typeText(newCmd, 'port-killer 3000', 70, () => {
+        newCursor.style.display = 'none';
+        showOutput(0);
+      });
+    }
+
+    typeText(cmdEl, 'port-killer 3000', 70, () => {
+      cursorEl.style.display = 'none';
+      showOutput(0);
+    });
+
+    // Copy buttons
+    function copyCode(btn) {
+      const block = btn.parentElement;
+      const text = block.textContent.replace('copy', '').trim();
+      navigator.clipboard.writeText(text).then(() => {
+        btn.textContent = 'copied!';
+        setTimeout(() => btn.textContent = 'copy', 1500);
+      });
+    }
+  </script>
+</body>
+</html>

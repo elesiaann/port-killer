@@ -1,0 +1,25 @@
+{
+  "name": "port-killer",
+  "version": "1.0.0",
+  "description": "Find and kill processes on any port — cross-platform CLI tool",
+  "main": "src/index.js",
+  "bin": {
+    "port-killer": "./src/index.js"
+  },
+  "scripts": {
+    "start": "node src/index.js"
+  },
+  "keywords": [
+    "port",
+    "kill",
+    "process",
+    "cli",
+    "devtools",
+    "network"
+  ],
+  "author": "elesiaann",
+  "license": "MIT",
+  "engines": {
+    "node": ">=14.0.0"
+  }
+}
